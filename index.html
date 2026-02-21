@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Family Emergency Preparedness Hub - Florida Ready</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.awesome-markers@2.0.2/dist/leaflet.awesome-markers.css"/>
+<script src="https://unpkg.com/leaflet.awesome-markers@2.0.2/dist/leaflet.awesome-markers.js"></script>
+<style>
+:root{
+--primary:#002b5c;--secondary:#0059b3;--accent:#ffcc00;--light:#f4f9ff;--dark:#121212;--contrast:#000;--contrast-bg:#fff;
+}
+body{font-family:'Poppins',sans-serif;background:var(--light);color:#333;margin:0;transition:.3s;}
+.dark-mode{background:var(--dark);color:#eee;}
+.high-contrast{background:#000;color:#ff0;--contrast:#ff0;--contrast-bg:#000;}
+header{background:var(--primary);color:white;text-align:center;padding:20px;}
+nav{background:var(--secondary);text-align:center;padding:12px;}
+nav a{color:white;margin:0 18px;text-decoration:none;font-weight:600;font-size:1.1rem;}
+section{padding:40px 20px;max-width:1100px;margin:auto;}
+.card{background:white;padding:25px;margin:25px 0;border-radius:16px;box-shadow:0 8px 16px rgba(0,0,0,0.15);}
+.dark-mode .card{background:#1f1f1f;}
+.high-contrast .card{background:#000;color:#ff0;border:2px solid #ff0;}
+button{padding:12px 24px;border:none;border-radius:10px;background:var(--secondary);color:white;cursor:pointer;margin:8px;font-size:1.1rem;}
+button:hover{background:var(--primary);}
+button.big{font-size:1.3rem;padding:16px 32px;}
+#map{height:450px;border-radius:16px;}
+.large-text *{font-size:1.4rem !important;line-height:1.6;}
+.emoji{font-size:2.2rem;}
+.progress-bar{height:24px;background:#ddd;border-radius:12px;overflow:hidden;margin:12px 0;}
+.progress-fill{height:100%;background:var(--accent);width:0%;transition:width .6s;}
+@media (max-width:600px){section{padding:20px 10px;} button{font-size:1rem;padding:10px 20px;}}
+</style>
+</head>
+<body>
+<header>
+<h1>🌪️ Florida Family Emergency Hub <small>Ready for Hurricanes, Floods & More!</small></h1>
+<div>
+<button onclick="toggleMode('dark-mode')">🌙 Dark Mode</button>
+<button onclick="toggleMode('high-contrast')">🔍 High Contrast</button>
+<button onclick="document.body.classList.toggle('large-text')">🔠 Bigger Text</button>
+</div>
+</header>
+
+<nav>
+<a href="#sims">Easy Games 🎮</a>
+<a href="#kit">Build Kit ✅</a>
+<a href="#map">Evac Map 🗺️</a>
+<a href="#pdf">Family Plan PDF 📄</a>
+<a href="#resources">FL Help ℹ️</a>
+</nav>
+
+<section id="sims">
+<h2>🎮 Easy Disaster Games</h2>
+<p>Pick a disaster and choose A or B! Super simple — learn fast & stay safe! 🌟</p>
+<div class="card">
+<button onclick="startSim('hurricane')">Hurricane 🌬️</button>
+<button onclick="startSim('flood')">Flood 🌊</button>
+<button onclick="startSim('tornado')">Tornado 🌪️</button>
+<button onclick="startSim('powerout')">Power Outage ⚡</button>
+<div id="simArea" style="margin-top:25px; min-height:240px; font-size:1.25rem;"></div>
+</div>
+</section>
+
+<section id="kit">
+<h2>✅ Build Your Emergency Kit</h2>
+<div class="card">
+<p>Check items as you get them (Ready.gov & Red Cross advice):</p>
+<ul id="kitList">
+<li><input type="checkbox"> Water: 1 gallon/person/pet/day (3–7 days) 💧</li>
+<li><input type="checkbox"> Non-perishable food (3+ days) 🍎</li>
+<li><input type="checkbox"> Battery/hand-crank radio + NOAA radio 📻</li>
+<li><input type="checkbox"> Flashlight + extra batteries 🔦</li>
+<li><input type="checkbox"> First aid kit + medicines (2-week supply) 🩹</li>
+<li><input type="checkbox"> Pet food, water, leash, carrier 🐶</li>
+<li><input type="checkbox"> Important papers in waterproof bag 📜</li>
+<li><input type="checkbox"> Cash, sturdy shoes, extra clothes 👟</li>
+<li><input type="checkbox"> For kids/seniors: diapers, games, extra meds 🎲</li>
+</ul>
+<p>Progress: <div class="progress-bar"><div id="kitProgress" class="progress-fill"></div></div></p>
+</div>
+</section>
+
+<section id="map">
+<h2>🗺️ Your Safety Map (Margate Area)</h2>
+<div class="card">
+<p>Click map after choosing:</p>
+<button onclick="setMarkerMode('home')">🏠 Home</button>
+<button onclick="setMarkerMode('meeting')">👨‍👩‍👧 Meeting Point</button>
+<button onclick="setMarkerMode('hospital')">🏥 Hospital</button>
+<button onclick="setMarkerMode('shelter')">🛡️ Shelter</button>
+<div id="map"></div>
+<button onclick="locateMe()">📍 Find My Location</button>
+</div>
+</section>
+
+<section id="pdf">
+<h2>📄 Download Your Family Emergency Plan</h2>
+<div class="card">
+<input type="text" id="familyName" placeholder="Family Name"><br><br>
+<input type="text" id="meetingLocation" placeholder="Primary Meeting Place"><br><br>
+<input type="text" id="outContact" placeholder="Out-of-Area Emergency Contact"><br><br>
+<input type="text" id="evacRoute" placeholder="Evacuation Route Notes"><br><br>
+<button onclick="generatePDF()">Download Plan PDF</button>
+</div>
+</section>
+
+<section id="resources">
+<h2>ℹ️ Florida Resources (Margate / Broward County)</h2>
+<div class="card">
+<ul>
+<li><a href="https://www.floridadisaster.org" target="_blank">FloridaDisaster.org</a> — Alerts, shelters, zones</li>
+<li><a href="http://www.broward.org/hurricane" target="_blank">Broward County Hurricane Guide</a></li>
+<li><a href="https://www.ready.gov" target="_blank">Ready.gov</a> — Kits & plans</li>
+<li><a href="https://www.redcross.org" target="_blank">Red Cross</a> — Call 1-800-RED-CROSS for help</li>
+<li>Alerts: Text SHELTER + your ZIP to 43362 or use FEMA app</li>
+</ul>
+</div>
+</section>
+
+<footer style="text-align:center;padding:25px;background:var(--primary);color:white;">
+© 2026 Florida Family Preparedness • Stay Safe! 🌴🛡️
+</footer>
+
+<script>
+// Global variables
+let currentSim = null;
+let markerMode = 'home';
+
+// Mode toggles
+function toggleMode(mode) {
+  document.body.classList.toggle(mode);
+}
+
+// Simulations
+const sims = {
+  hurricane: {
+    question: "A hurricane is coming to Florida! 🌬️ What do you do first?",
+    A: { text: "Wait and see if it hits us 😴", result: "❌ Not safe! Waiting can be dangerous — winds get bad fast.", correct: false },
+    B: { text: "Get ready now: board windows, fill water, listen to news 🚀", result: "✅ Yes! Early prep saves lives. Great job! 🌴", correct: true }
+  },
+  flood: {
+    question: "Water is rising fast outside! 🌧️ What should you do?",
+    A: { text: "Drive through the water to get home 🚗", result: "❌ No! Never drive through flood water — cars can be swept away. Turn around!", correct: false },
+    B: { text: "Go to higher ground right away 🏞️", result: "✅ Perfect! Stay safe by going up high. You're a hero! ⭐", correct: true }
+  },
+  tornado: {
+    question: "Tornado siren is going off! 🌪️ Where do you go?",
+    A: { text: "Stand by the window to watch 👀", result: "❌ Uh-oh! Windows are dangerous — glass can break.", correct: false },
+    B: { text: "Go to inside room, no windows, like bathroom or closet 🛁", result: "✅ Yes! Get low and cover up. Super smart! 💪", correct: true }
+  },
+  powerout: {
+    question: "Lights just went out! ⚡ What do you grab first?",
+    A: { text: "Light lots of candles everywhere 🕯️", result: "❌ Careful! Too many candles can start a fire.", correct: false },
+    B: { text: "Use a flashlight and battery radio 🔦📻", result: "✅ Awesome! Safe light + news about power. Good thinking! 😊", correct: true }
+  }
+};
+
+function startSim(disaster) {
+  currentSim = disaster;
+  const sim = sims[disaster];
+  document.getElementById('simArea').innerHTML = `
+    <h3>${disaster.toUpperCase()} Game</h3>
+    <p>${sim.question}</p>
+    <button onclick="simAnswer('A')" style="background:#ff6b6b; margin:12px; width:90%; max-width:400px;">A) ${sim.A.text}</button><br>
+    <button onclick="simAnswer('B')" style="background:#4ecdc4; margin:12px; width:90%; max-width:400px;">B) ${sim.B.text}</button>
+    <p id="simResult" style="margin-top:25px; font-weight:bold; min-height:80px;"></p>
+    <button onclick="startSim('${disaster}')" style="background:var(--accent); color:black; margin-top:15px;">Play Again 🔄</button>
+  `;
+}
+
+function simAnswer(choice) {
+  if (!currentSim) return;
+  const sim = sims[currentSim];
+  const option = sim[choice];
+  document.getElementById('simResult').innerHTML = option.result;
+}
+
+// Kit progress
+const checks = document.querySelectorAll('#kitList input');
+checks.forEach(c => {
+  c.addEventListener('change', () => {
+    let cnt = Array.from(checks).filter(i => i.checked).length;
+    document.getElementById('kitProgress').style.width = (cnt / checks.length * 100) + '%';
+  });
+});
+
+// Map setup
+var map = L.map('map').setView([26.24, -80.20], 12); // Margate, FL approx center
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap'
+}).addTo(map);
+
+const icons = {
+  home: L.AwesomeMarkers.icon({icon:'home', prefix:'fa', markerColor:'blue'}),
+  meeting: L.AwesomeMarkers.icon({icon:'users', prefix:'fa', markerColor:'green'}),
+  hospital: L.AwesomeMarkers.icon({icon:'hospital', prefix:'fa', markerColor:'red'}),
+  shelter: L.AwesomeMarkers.icon({icon:'shield', prefix:'fa', markerColor:'orange'})
+};
+
+function setMarkerMode(mode) {
+  markerMode = mode;
+  alert("Now click anywhere on the map to place your " + mode + " marker!");
+}
+
+map.on('click', function(e) {
+  if (markerMode) {
+    L.marker(e.latlng, {icon: icons[markerMode] || icons.home})
+      .addTo(map)
+      .bindPopup(markerMode.charAt(0).toUpperCase() + markerMode.slice(1));
+  }
+});
+
+function locateMe() {
+  map.locate({setView: true, maxZoom: 15});
+}
+
+// PDF generator
+async function generatePDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  let y = 20;
+  doc.setFontSize(20);
+  doc.text("Florida Family Emergency Plan", 20, y);
+  y += 15;
+  doc.setFontSize(14);
+  doc.text(`Family: ${document.getElementById("familyName").value || "Your Family"}`, 20, y); y += 10;
+  doc.text(`Meeting Place: ${document.getElementById("meetingLocation").value || "TBD"}`, 20, y); y += 10;
+  doc.text(`Out-of-Area Contact: ${document.getElementById("outContact").value || "TBD"}`, 20, y); y += 10;
+  doc.text(`Evacuation Notes: ${document.getElementById("evacRoute").value || "Follow official routes"}`, 20, y); y += 15;
+
+  doc.setFontSize(16);
+  doc.text("Emergency Kit Checklist", 20, y); y += 10;
+  doc.setFontSize(12);
+  const checklist = [
+    "Water: 1 gal/person/day (3–7 days)",
+    "Non-perishable food (3+ days)",
+    "Battery/hand-crank radio",
+    "Flashlight + batteries",
+    "First aid kit + medications",
+    "Pet supplies (food, water, carrier)",
+    "Important documents (waterproof)",
+    "Cash, sturdy shoes, clothes",
+    "Special items for kids/seniors/pets"
+  ];
+  checklist.forEach((item, i) => {
+    doc.text(`- ${item}`, 20, y + i * 8);
+  });
+  y += checklist.length * 8 + 15;
+
+  doc.text("Florida Tip: Know your zone → floridadisaster.org", 20, y); y += 10;
+  doc.text("Practice your plan twice a year!", 20, y);
+  doc.save("Florida_Family_Emergency_Plan.pdf");
+}
+</script>
+</body>
+</html>
